@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>纽贝维即食型益生菌粉包装盒展开设计</title>
+  <style>
+    :root {
+      --sheet-w: 260.464mm;
+      --sheet-h: 200.577mm;
+      --flap-h: 32.788mm;
+      --body-h: 135mm;
+      --side-w: 35mm;
+      --front-w: 90mm;
+      --back-w: 90mm;
+      --glue-w: 10.464mm;
+
+      --paper: #fffdf8;
+      --ivory: #fff7f1;
+      --coral: #d66f8d;
+      --salmon: #b95a72;
+      --teal: #e7c59a;
+      --aqua: #f8e1e7;
+      --blue: #d66f8d;
+      --deep: #8f4157;
+      --ink: #4c2b35;
+      --muted: #8f6d76;
+      --gold: #cfa66c;
+      --line: rgba(76, 43, 53, 0.84);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 20px;
+      background:
+        linear-gradient(90deg, rgba(23,52,81,0.055) 1px, transparent 1px),
+        linear-gradient(rgba(23,52,81,0.055) 1px, transparent 1px),
+        #f3f6f9;
+      background-size: 18px 18px;
+      color: var(--ink);
+      font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    .toolbar {
+      width: min(100%, 1180px);
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #30415f;
+      font-size: 14px;
+    }
+
+    .toolbar strong { font-size: 18px; }
+
+    .toolbar button {
+      border: 0;
+      border-radius: 8px;
+      background: var(--deep);
+      color: white;
+      padding: 9px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .viewport {
+      width: min(100%, 1180px);
+      margin: 0 auto;
+      overflow: auto;
+      padding: 30mm 18mm 26mm 22mm;
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 8px;
+      box-shadow: 0 18px 60px rgba(31, 51, 88, 0.14);
+    }
+
+    .sheet {
+      position: relative;
+      width: var(--sheet-w);
+      height: var(--sheet-h);
+      margin: 0 auto;
+      background: white;
+      overflow: visible;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.12), 0 12px 38px rgba(44,61,90,0.18);
+    }
+
+    .panel,
+    .flap,
+    .glue {
+      position: absolute;
+      overflow: hidden;
+      border: 0.25mm solid var(--line);
+    }
+
+    .panel {
+      top: var(--flap-h);
+      height: var(--body-h);
+      background: var(--paper);
+    }
+
+    .left-side { left: 0; width: var(--side-w); }
+    .front { left: var(--side-w); width: var(--front-w); }
+    .right-side { left: calc(var(--side-w) + var(--front-w)); width: var(--side-w); }
+    .back { left: calc(var(--side-w) + var(--front-w) + var(--side-w)); width: var(--back-w); }
+
+    .glue {
+      top: var(--flap-h);
+      left: calc(var(--side-w) + var(--front-w) + var(--side-w) + var(--back-w));
+      width: var(--glue-w);
+      height: var(--body-h);
+      background: repeating-linear-gradient(45deg, #fff, #fff 2.4mm, #f2f5f7 2.4mm, #f2f5f7 4.8mm);
+      border-left: 0.25mm dashed var(--line);
+    }
+
+    .flap {
+      height: var(--flap-h);
+      background: #fff;
+    }
+
+    .top { top: 0; }
+    .bottom { bottom: 0; }
+    .flap.front,
+    .flap.back { width: var(--front-w); }
+    .flap.front { left: var(--side-w); }
+    .flap.back { left: calc(var(--side-w) + var(--front-w) + var(--side-w)); }
+    .flap.left-side { width: var(--side-w); left: 0; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+    .flap.right-side { width: var(--side-w); left: calc(var(--side-w) + var(--front-w)); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); }
+    .flap.bottom.left-side,
+    .flap.bottom.right-side { clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); }
+    .flap.glue-top,
+    .flap.glue-bottom {
+      left: calc(var(--side-w) + var(--front-w) + var(--side-w) + var(--back-w));
+      width: var(--glue-w);
+      clip-path: polygon(0 0, 100% 18%, 100% 82%, 0 100%);
+    }
+
+    .fold-v,
+    .fold-h {
+      position: absolute;
+      pointer-events: none;
+      z-index: 50;
+      border-color: rgba(20,28,42,0.74);
+    }
+
+    .fold-v {
+      top: var(--flap-h);
+      height: var(--body-h);
+      border-left: 0.25mm dashed rgba(20,28,42,0.78);
+    }
+
+    .fold-h {
+      left: 0;
+      width: calc(var(--side-w) + var(--front-w) + var(--side-w) + var(--back-w));
+      border-top: 0.25mm dashed rgba(20,28,42,0.78);
+    }
+
+    .fold-x1 { left: var(--side-w); }
+    .fold-x2 { left: calc(var(--side-w) + var(--front-w)); }
+    .fold-x3 { left: calc(var(--side-w) + var(--front-w) + var(--side-w)); }
+    .fold-x4 { left: calc(var(--side-w) + var(--front-w) + var(--side-w) + var(--back-w)); }
+    .fold-top { top: var(--flap-h); }
+    .fold-bottom { top: calc(var(--flap-h) + var(--body-h)); }
+
+    .dimension {
+      position: absolute;
+      color: #e91f2a;
+      font-weight: 900;
+      font-family: Arial, sans-serif;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .dimension.top { left: 38mm; top: -22mm; font-size: 10mm; }
+    .dimension.left {
+      left: -31mm;
+      top: 75mm;
+      font-size: 9mm;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+    .dimension.bottom { left: 92mm; bottom: -23mm; font-size: 9mm; }
+
+    .arrow-x,
+    .arrow-y {
+      position: absolute;
+      z-index: 59;
+      pointer-events: none;
+    }
+
+    .arrow-x {
+      left: 0;
+      right: 0;
+      bottom: -9mm;
+      height: 0;
+      border-top: 0.45mm solid #e91f2a;
+    }
+
+    .arrow-y {
+      left: -13mm;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 0.45mm solid #e91f2a;
+    }
+
+    .arrow-x:before,
+    .arrow-x:after,
+    .arrow-y:before,
+    .arrow-y:after {
+      content: "";
+      position: absolute;
+      border: 2.8mm solid transparent;
+    }
+
+    .arrow-x:before { left: 0; top: -2.95mm; border-right-color: #e91f2a; }
+    .arrow-x:after { right: 0; top: -2.95mm; border-left-color: #e91f2a; }
+    .arrow-y:before { left: -3.05mm; top: 0; border-bottom-color: #e91f2a; }
+    .arrow-y:after { left: -3.05mm; bottom: 0; border-top-color: #e91f2a; }
+
+    .brand {
+      font-weight: 900;
+      letter-spacing: 0;
+      color: var(--deep);
+    }
+
+    .front {
+      background:
+        radial-gradient(circle at 78% 18%, rgba(248,225,231,0.62) 0 18mm, transparent 19mm),
+        radial-gradient(circle at 12% 72%, rgba(255,255,255,0.58) 0 24mm, transparent 25mm),
+        linear-gradient(180deg, #fffdf8 0%, #fff8f6 56%, #f8e1e7 100%);
+    }
+
+    .front:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(143,65,87,0.055) 0 0.3mm, transparent 0.38mm);
+      background-size: 6mm 6mm;
+      mask-image: linear-gradient(180deg, black 0 42%, transparent 78%);
+    }
+
+    .front-head {
+      position: absolute;
+      left: 7mm;
+      right: 7mm;
+      top: 8mm;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 4mm;
+      z-index: 2;
+    }
+
+    .front-head .brand {
+      font-size: 8mm;
+      line-height: 1;
+    }
+
+    .stage-badge {
+      width: 19mm;
+      height: 19mm;
+      border-radius: 50%;
+      background: var(--deep);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-weight: 900;
+      line-height: 1.05;
+      font-size: 4.6mm;
+      box-shadow: 0 1.5mm 4mm rgba(23,52,81,0.22);
+    }
+
+    .stage-badge small {
+      display: block;
+      font-size: 1.6mm;
+      font-weight: 800;
+      opacity: 0.82;
+      margin-top: 0.6mm;
+    }
+
+    .hero-copy {
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      top: 30mm;
+      z-index: 2;
+    }
+
+    .hero-copy .eyebrow {
+      display: inline-block;
+      padding: 1mm 3mm;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.68);
+      color: var(--deep);
+      box-shadow: inset 0 0 0 0.24mm rgba(207,166,108,0.55);
+      font-size: 2.35mm;
+      font-weight: 900;
+      letter-spacing: 0.16mm;
+    }
+
+    .hero-copy h1 {
+      margin: 3.2mm 0 1.8mm;
+      font-size: 10.6mm;
+      line-height: 0.98;
+      color: var(--deep);
+      letter-spacing: 0;
+      font-weight: 900;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      color: #426273;
+      font-size: 3.25mm;
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .microbiome-map {
+      position: absolute;
+      left: 13mm;
+      top: 64mm;
+      width: 64mm;
+      height: 42mm;
+      z-index: 3;
+    }
+
+    .info-strip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 28mm;
+      background: linear-gradient(110deg, #8f4157, #d66f8d);
+      color: white;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+      padding: 3mm 7mm;
+      gap: 2.8mm;
+    }
+
+    .metric {
+      min-height: 18mm;
+      display: grid;
+      align-content: center;
+      border-right: 0.22mm solid rgba(255,255,255,0.24);
+    }
+
+    .metric:last-child { border-right: 0; }
+
+    .metric strong {
+      display: block;
+      font-size: 5.2mm;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 1.2mm;
+      font-size: 1.85mm;
+      line-height: 1.28;
+      opacity: 0.86;
+      font-weight: 650;
+    }
+
+    .net-weight {
+      position: absolute;
+      left: 8mm;
+      bottom: 31.5mm;
+      z-index: 6;
+      padding: 1.6mm 3.4mm;
+      border-radius: 999px;
+      background: white;
+      color: var(--deep);
+      font-size: 3mm;
+      font-weight: 900;
+      box-shadow: 0 2mm 5mm rgba(23,52,81,0.12);
+    }
+
+    .side-panel {
+      background:
+        linear-gradient(180deg, #8f4157 0%, #b95a72 58%, #e3a1ae 100%);
+      color: white;
+    }
+
+    .side-vertical {
+      position: absolute;
+      inset: 8mm 5mm;
+      display: grid;
+      align-content: space-between;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .side-vertical .brand {
+      color: white;
+      font-size: 6.2mm;
+      writing-mode: vertical-rl;
+      letter-spacing: 1.2mm;
+    }
+
+    .side-vertical p {
+      margin: 0;
+      font-size: 2.2mm;
+      line-height: 1.45;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .system-mark {
+      width: 20mm;
+      height: 20mm;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.17);
+      box-shadow: inset 0 0 0 0.35mm rgba(255,255,255,0.38);
+      font-size: 6mm;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .right-side {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.42) 0 14mm, transparent 15mm),
+        linear-gradient(180deg, #fffdf8 0%, #fff5f6 100%);
+      color: var(--deep);
+    }
+
+    .right-content {
+      position: absolute;
+      inset: 8mm 5mm;
+      display: grid;
+      align-content: center;
+      gap: 5mm;
+      text-align: center;
+    }
+
+    .right-content h3 {
+      margin: 0;
+      font-size: 5.4mm;
+      line-height: 1.05;
+      color: var(--deep);
+      font-weight: 900;
+    }
+
+    .right-content p {
+      margin: 0;
+      font-size: 2.25mm;
+      line-height: 1.55;
+      color: #446375;
+      font-weight: 750;
+    }
+
+    .mini-steps {
+      display: grid;
+      gap: 2.2mm;
+    }
+
+    .mini-steps div {
+      border-radius: 999px;
+      padding: 1.4mm 1mm;
+      background: rgba(255,255,255,0.72);
+      color: var(--deep);
+      box-shadow: inset 0 0 0 0.22mm rgba(207,166,108,0.48);
+      font-size: 2mm;
+      font-weight: 900;
+    }
+
+    .back {
+      padding: 9mm 8mm 7mm;
+      background:
+        radial-gradient(circle at 84% 18%, rgba(248,225,231,0.48) 0 20mm, transparent 21mm),
+        linear-gradient(180deg, #fffdf8 0%, #fff7f7 100%);
+      color: var(--ink);
+    }
+
+    .back-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 4mm;
+      padding-bottom: 4mm;
+      border-bottom: 0.35mm solid rgba(23,52,81,0.18);
+    }
+
+    .back-header h2 {
+      margin: 0;
+      font-size: 6.2mm;
+      line-height: 1.05;
+      color: var(--deep);
+      font-weight: 900;
+    }
+
+    .back-header p {
+      margin: 1.8mm 0 0;
+      color: var(--muted);
+      font-size: 2.25mm;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+
+    .qr {
+      width: 20mm;
+      height: 20mm;
+      background: white;
+      border-radius: 2mm;
+      display: grid;
+      place-items: center;
+      color: var(--deep);
+      font-size: 1.5mm;
+      text-align: center;
+      font-weight: 900;
+      box-shadow: inset 0 0 0 0.28mm rgba(23,52,81,0.16);
+    }
+
+    .qr span {
+      display: block;
+      width: 12mm;
+      height: 12mm;
+      margin: 0 auto 0.8mm;
+      background:
+        linear-gradient(90deg, var(--deep) 20%, transparent 20% 40%, var(--deep) 40% 58%, transparent 58% 74%, var(--deep) 74%),
+        linear-gradient(var(--deep) 22%, transparent 22% 42%, var(--deep) 42% 62%, transparent 62% 82%, var(--deep) 82%);
+      background-size: 4mm 4mm;
+    }
+
+    .back-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.84fr;
+      gap: 4mm;
+      margin-top: 4mm;
+    }
+
+    .section h3 {
+      margin: 0 0 2mm;
+      color: var(--deep);
+      font-size: 3mm;
+      font-weight: 900;
+    }
+
+    .section p,
+    .section li {
+      margin: 0;
+      color: #496375;
+      font-size: 1.9mm;
+      line-height: 1.48;
+      font-weight: 650;
+    }
+
+    .section p + p { margin-top: 1.6mm; }
+
+    .strain-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.4mm;
+    }
+
+    .strain-list div,
+    .process-list div {
+      border-radius: 2mm;
+      padding: 1.6mm;
+      background: white;
+      box-shadow: inset 0 0 0 0.24mm rgba(23,52,81,0.08);
+    }
+
+    .strain-list strong,
+    .process-list strong {
+      display: block;
+      color: var(--deep);
+      font-size: 2.1mm;
+      margin-bottom: 0.5mm;
+    }
+
+    .process-list {
+      display: grid;
+      gap: 1.4mm;
+    }
+
+    .facts {
+      margin-top: 3mm;
+      border: 0.28mm solid rgba(23,52,81,0.24);
+      border-radius: 2mm;
+      overflow: hidden;
+      background: white;
+    }
+
+    .facts table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1.65mm;
+      color: #496375;
+      font-weight: 700;
+    }
+
+    .facts td,
+    .facts th {
+      padding: 0.9mm 1.2mm;
+      border-bottom: 0.2mm solid rgba(23,52,81,0.12);
+      text-align: left;
+    }
+
+    .facts th {
+      color: var(--deep);
+      background: rgba(207,166,108,0.1);
+      font-size: 1.85mm;
+    }
+
+    .bottom-info {
+      position: absolute;
+      left: 8mm;
+      right: 8mm;
+      bottom: 7mm;
+      display: grid;
+      grid-template-columns: 1fr 30mm;
+      gap: 4mm;
+      align-items: end;
+    }
+
+    .usage {
+      border-radius: 2mm;
+      background: rgba(248,225,231,0.64);
+      padding: 2mm;
+      font-size: 1.9mm;
+      line-height: 1.45;
+      color: #31536a;
+      font-weight: 700;
+    }
+
+    .barcode {
+      height: 15mm;
+      background: white;
+      border-radius: 1.4mm;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 0.22mm rgba(23,52,81,0.16);
+    }
+
+    .barcode span {
+      width: 24mm;
+      height: 8mm;
+      display: block;
+      background: repeating-linear-gradient(90deg, var(--deep) 0 0.34mm, transparent 0.34mm 0.78mm, var(--deep) 0.78mm 1.1mm, transparent 1.1mm 1.75mm);
+    }
+
+    .flap.front.top,
+    .flap.front.bottom {
+      background: linear-gradient(135deg, #fffdf8, #f8e1e7);
+    }
+
+    .flap.back.top,
+    .flap.back.bottom {
+      background: linear-gradient(135deg, #fffdf8, #fff5f6);
+    }
+
+    .flap-label {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(24,54,92,0.46);
+      font-size: 2.8mm;
+      font-weight: 900;
+      letter-spacing: 0.3mm;
+    }
+
+    .lock-slot {
+      position: absolute;
+      left: 21mm;
+      right: 21mm;
+      top: 17mm;
+      height: 7mm;
+      border: 0.5mm solid rgba(20,28,42,0.82);
+      border-radius: 0.8mm;
+      background: white;
+    }
+
+    .tuck {
+      position: absolute;
+      left: 32mm;
+      right: 32mm;
+      top: 8mm;
+      height: 7mm;
+      border-bottom: 0.55mm solid rgba(20,28,42,0.82);
+      border-left: 0.55mm solid rgba(20,28,42,0.82);
+      border-right: 0.55mm solid rgba(20,28,42,0.82);
+      border-radius: 0 0 3mm 3mm;
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 5mm; }
+      body {
+        padding: 0;
+        background: white;
+      }
+      .toolbar,
+      .viewport {
+        padding: 0;
+        margin: 0;
+        width: auto;
+        box-shadow: none;
+        border-radius: 0;
+        background: white;
+        overflow: visible;
+      }
+      .sheet {
+        box-shadow: none;
+        margin: 0 auto;
+      }
+      .dimension,
+      .arrow-x,
+      .arrow-y { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div>
+      <strong>纽贝维®即食型益生菌粉包装盒展开稿</strong>
+      <span>135×90×35mm · 全新产品信息版</span>
+    </div>
+    <button onclick="window.print()">打印检查</button>
+  </header>
+
+  <main class="viewport">
+    <section class="sheet" aria-label="包装盒展开设计">
+      <div class="dimension top">135×90×35</div>
+      <div class="dimension left">200.577 mm</div>
+      <div class="dimension bottom">260.464 mm</div>
+      <div class="arrow-x"></div>
+      <div class="arrow-y"></div>
+
+      <div class="flap top left-side"><span class="flap-label">SIDE FLAP</span></div>
+      <div class="flap top front"><span class="tuck"></span><span class="flap-label">STAGE 01</span></div>
+      <div class="flap top right-side"><span class="flap-label">SIDE FLAP</span></div>
+      <div class="flap top back"><span class="tuck"></span><span class="lock-slot"></span></div>
+      <div class="flap top glue-top"></div>
+
+      <article class="panel left-side side-panel">
+        <div class="side-vertical">
+          <div class="brand">纽贝维®</div>
+          <div class="system-mark">01</div>
+          <p>0-1岁<br>菌群建立期配方</p>
+        </div>
+      </article>
+
+      <article class="panel front">
+        <div class="front-head">
+          <div class="brand">纽贝维<sup>®</sup></div>
+          <div class="stage-badge">01<small>0-1岁</small></div>
+        </div>
+
+        <div class="hero-copy">
+          <span class="eyebrow">分龄益生菌 · 肠道菌群建立期</span>
+          <h1>即食型<br>益生菌粉</h1>
+          <p>4株核心益生菌 + 4种益生元<br>为宝宝第一年的日常菌群养护打基础</p>
+        </div>
+
+        <svg class="microbiome-map" viewBox="0 0 240 160" aria-hidden="true">
+          <defs>
+            <linearGradient id="nodeBlue" x1="0" x2="1">
+              <stop offset="0" stop-color="#fffdf8"/>
+              <stop offset="1" stop-color="#d66f8d"/>
+            </linearGradient>
+            <linearGradient id="nodeCoral" x1="0" x2="1">
+              <stop offset="0" stop-color="#f8e1e7"/>
+              <stop offset="1" stop-color="#b95a72"/>
+            </linearGradient>
+          </defs>
+          <circle cx="118" cy="82" r="72" fill="none" stroke="#e5b4c0" stroke-width="2"/>
+          <circle cx="118" cy="82" r="48" fill="none" stroke="#cfa66c" stroke-width="2" stroke-dasharray="7 9"/>
+          <path d="M68 66c25-32 75-32 101 0M70 104c28 25 71 25 99 0" fill="none" stroke="#d66f8d" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M68 66L118 82 169 66M70 104l48-22 51 22" fill="none" stroke="#8f4157" stroke-opacity="0.28" stroke-width="2"/>
+          <circle cx="68" cy="66" r="18" fill="url(#nodeBlue)" stroke="#fff" stroke-width="3"/>
+          <circle cx="169" cy="66" r="18" fill="url(#nodeCoral)" stroke="#fff" stroke-width="3"/>
+          <circle cx="70" cy="104" r="18" fill="url(#nodeCoral)" stroke="#fff" stroke-width="3"/>
+          <circle cx="169" cy="104" r="18" fill="url(#nodeBlue)" stroke="#fff" stroke-width="3"/>
+          <circle cx="118" cy="82" r="20" fill="#8f4157"/>
+          <circle cx="68" cy="66" r="7" fill="#fff"/>
+          <circle cx="169" cy="66" r="7" fill="#fff"/>
+          <circle cx="70" cy="104" r="7" fill="#fff"/>
+          <circle cx="169" cy="104" r="7" fill="#fff"/>
+          <circle cx="118" cy="82" r="7" fill="#fff"/>
+          <g fill="#8f4157" font-size="12" font-weight="800" text-anchor="middle">
+            <text x="68" y="30">Bb-12</text>
+            <text x="169" y="30">LGG</text>
+            <text x="70" y="146">MP108</text>
+            <text x="169" y="146">HN001</text>
+          </g>
+          <g stroke="#cfa66c" stroke-width="2.5" stroke-linecap="round">
+            <path d="M39 116c-12 5-20 13-24 24"/>
+            <path d="M183 42c13-4 25-2 36 7"/>
+            <path d="M181 132c16 3 29 10 39 22"/>
+          </g>
+        </svg>
+
+        <div class="net-weight">净含量 28g（2g×14袋）</div>
+        <div class="info-strip">
+          <div class="metric"><strong>4株</strong><span>Bb-12 / LGG<br>MP108 / HN001</span></div>
+          <div class="metric"><strong>4种</strong><span>益生元协同<br>为好菌铺路</span></div>
+          <div class="metric"><strong>200亿</strong><span>CFU/袋<br>出厂活菌数</span></div>
+        </div>
+      </article>
+
+      <article class="panel right-side">
+        <div class="right-content">
+          <h3>双重<br>护活工艺</h3>
+          <div class="mini-steps">
+            <div>微胶囊包埋</div>
+            <div>真空冷冻干燥</div>
+            <div>独立条袋包装</div>
+          </div>
+          <p>从生产、储存到冲调场景，帮助维持益生菌活性。</p>
+        </div>
+      </article>
+
+      <article class="panel back">
+        <div class="back-header">
+          <div>
+            <h2>纽贝维®即食型益生菌粉</h2>
+            <p>其他食品（乳酸菌粉）｜0-1岁菌群建立期日常养护配方</p>
+          </div>
+          <div class="qr"><span></span>追溯码区</div>
+        </div>
+
+        <div class="back-grid">
+          <div class="section">
+            <h3>核心配方</h3>
+            <div class="strain-list">
+              <div><strong>Bb-12</strong><p>经典婴幼儿研究菌株</p></div>
+              <div><strong>LGG</strong><p>高关注度乳杆菌菌株</p></div>
+              <div><strong>MP108</strong><p>适配中国宝宝研究方向</p></div>
+              <div><strong>HN001</strong><p>生命早期营养研究菌株</p></div>
+            </div>
+            <div class="facts">
+              <table>
+                <tr><th>产品信息</th><th>内容</th></tr>
+                <tr><td>规格</td><td>2g×14袋</td></tr>
+                <tr><td>净含量</td><td>28g</td></tr>
+                <tr><td>活菌数</td><td>≥200亿CFU/袋（出厂）</td></tr>
+                <tr><td>配料说明</td><td>益生菌、益生元、麦芽糊精等</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="section">
+            <h3>产品特点</h3>
+            <div class="process-list">
+              <div><strong>精准分龄</strong><p>面向0-1岁宝宝肠道菌群建立期。</p></div>
+              <div><strong>科学配伍</strong><p>4株益生菌搭配4种益生元，形成日常养护组合。</p></div>
+              <div><strong>温和安心</strong><p>配方清爽，独立小袋，便于每日冲调。</p></div>
+              <div><strong>护活工艺</strong><p>微胶囊包埋与冻干工艺帮助守护活性。</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-info">
+          <div class="usage"><strong>建议食用方法：</strong>每日1袋，可加入37℃以下温水、奶液或辅食中冲调；首次食用可少量尝试。请按最终备案标签与医生/营养师建议使用。</div>
+          <div class="barcode"><span></span></div>
+        </div>
+      </article>
+
+      <div class="glue"></div>
+
+      <div class="flap bottom left-side"><span class="flap-label">SIDE FLAP</span></div>
+      <div class="flap bottom front"><span class="lock-slot"></span><span class="flap-label">BOTTOM</span></div>
+      <div class="flap bottom right-side"><span class="flap-label">SIDE FLAP</span></div>
+      <div class="flap bottom back"><span class="lock-slot"></span></div>
+      <div class="flap bottom glue-bottom"></div>
+
+      <div class="fold-v fold-x1"></div>
+      <div class="fold-v fold-x2"></div>
+      <div class="fold-v fold-x3"></div>
+      <div class="fold-v fold-x4"></div>
+      <div class="fold-h fold-top"></div>
+      <div class="fold-h fold-bottom"></div>
+    </section>
+  </main>
+</body>
+</html>

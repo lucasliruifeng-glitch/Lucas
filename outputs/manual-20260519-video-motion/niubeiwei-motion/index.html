@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>纽贝维 PPT 视频动效</title>
+  <style>
+    :root {
+      --ink: #0a0a0b;
+      --paper: #f1efea;
+      --accent: #8b6914;
+      --warm: #c95c3c;
+      --green: #4a7c59;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #171717;
+      color: var(--paper);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(1180px, 100%);
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--paper);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .scene-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(241, 239, 234, 0.24);
+      background: rgba(241, 239, 234, 0.08);
+      color: var(--paper);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(139, 105, 20, 0.35);
+    }
+
+    .meta {
+      opacity: 0.75;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="stage">
+      <canvas id="motion" width="1920" height="1080"></canvas>
+    </div>
+    <div class="controls">
+      <div class="scene-buttons" aria-label="选择动效">
+        <button data-scene="VID01" class="active">VID-01 菌群建立</button>
+        <button data-scene="VID02">VID-02 护活工艺</button>
+        <button data-scene="VID03">VID-03 使用场景</button>
+        <button data-scene="VID04">VID-04 情感收束</button>
+      </div>
+      <div class="scene-buttons" aria-label="导出动效">
+        <button id="export-video">导出当前 WebM</button>
+        <button id="export-poster">导出封面 PNG</button>
+      </div>
+      <div class="meta" id="meta">10s loop · 1920×1080 · 30fps</div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('motion');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const COLORS = {
+      ink: '#0a0a0b',
+      paper: '#f1efea',
+      accent: '#8b6914',
+      warm: '#c95c3c',
+      green: '#4a7c59',
+      ice: '#b8d4e3',
+      blue: '#1a2332',
+      silver: '#d4d4d4'
+    };
+
+    const scenes = {
+      VID01: { duration: 10, label: '10s loop · 1920×1080 · 30fps' },
+      VID02: { duration: 20, label: '20s · 1920×1080 · 30fps' },
+      VID03: { duration: 20, label: '20s · 1920×1080 · 30fps' },
+      VID04: { duration: 25, label: '25s · 1920×1080 · 30fps' }
+    };
+
+    let activeScene = 'VID01';
+    let startTime = performance.now();
+
+    function mulberry32(seed) {
+      return function() {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function clamp(v, a = 0, b = 1) {
+      return Math.max(a, Math.min(b, v));
+    }
+
+    function ease(t) {
+      t = clamp(t);
+      return t * t * (3 - 2 * t);
+    }
+
+    function phase(t, start, end) {
+      return clamp((t - start) / (end - start));
+    }
+
+    function alpha(hex, a) {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+    }
+
+    function clear(color = COLORS.paper) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    function paperBackground(t = 0, dark = false) {
+      clear(dark ? alpha(COLORS.ink, 0.92) : COLORS.paper);
+      ctx.save();
+      ctx.globalAlpha = dark ? 0.08 : 0.16;
+      for (let i = 0; i < 120; i++) {
+        const x = (i * 137.3) % W;
+        const y = (i * 71.9) % H;
+        const len = 80 + (i % 17) * 24;
+        ctx.strokeStyle = dark ? COLORS.paper : COLORS.ink;
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.sin(i) * 18, y + len);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const blooms = [
+        [130, 130, 260, 0.05],
+        [1730, 240, 320, 0.045],
+        [1420, 920, 360, 0.04],
+        [360, 880, 300, 0.035]
+      ];
+      blooms.forEach(([x, y, r, a], i) => inkBloom(x, y, r * (0.92 + 0.06 * Math.sin(t * 0.6 + i)), dark ? COLORS.paper : COLORS.ink, a));
+    }
+
+    function inkBloom(x, y, r, color, maxA) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, alpha(color, maxA));
+      g.addColorStop(0.45, alpha(color, maxA * 0.38));
+      g.addColorStop(1, alpha(color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function text(txt, x, y, size, color, align = 'center', weight = 400, family = 'sans-serif') {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.font = `${weight} ${size}px "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ${family}`;
+      ctx.fillText(txt, x, y);
+      ctx.restore();
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke, line = 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = line;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function dot(x, y, r, color, a = 1, blur = 0) {
+      ctx.save();
+      ctx.shadowColor = alpha(color, a * 0.55);
+      ctx.shadowBlur = blur;
+      ctx.fillStyle = alpha(color, a);
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.18, r * 0.88, Math.sin(x * 0.01) * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBrandLockup(y, dark = false, title = '纽贝维') {
+      const ink = dark ? COLORS.paper : COLORS.ink;
+      text(title, W / 2, y, 82, COLORS.accent, 'center', 700, 'serif');
+      text('精准分龄 · 科学配伍 · 温和安心', W / 2, y + 86, 34, alpha(ink, 0.9), 'center', 400);
+      text('守护生命初期的健康根基', W / 2, y + 142, 28, alpha(ink, 0.72), 'center', 300);
+    }
+
+    const floraRand = mulberry32(101);
+    const floraParticles = Array.from({ length: 280 }, (_, i) => {
+      const side = floraRand();
+      const angle = floraRand() * Math.PI * 2;
+      const radius = Math.sqrt(floraRand());
+      const rx = lerp(95, 610, side);
+      const ry = 165 + Math.sin(side * Math.PI) * 72;
+      const cx = 370 + side * 1180;
+      const cy = 535 + Math.sin(side * Math.PI * 2.2) * 40;
+      return {
+        x: cx + Math.cos(angle) * rx * radius,
+        y: cy + Math.sin(angle) * ry * radius,
+        r: 3 + floraRand() * 8,
+        color: floraRand() < 0.62 ? COLORS.green : COLORS.accent,
+        seed: floraRand() * 1000,
+        appear: i / 280
+      };
+    }).sort((a, b) => a.appear - b.appear);
+
+    function drawGutOutline() {
+      ctx.save();
+      ctx.strokeStyle = alpha(COLORS.ink, 0.15);
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(330, 520);
+      ctx.bezierCurveTo(420, 345, 625, 330, 760, 430);
+      ctx.bezierCurveTo(875, 515, 1015, 318, 1225, 408);
+      ctx.bezierCurveTo(1480, 516, 1545, 740, 1330, 773);
+      ctx.bezierCurveTo(1125, 804, 1035, 648, 882, 700);
+      ctx.bezierCurveTo(680, 770, 417, 732, 330, 590);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawVid01(t) {
+      const loopT = t % 10;
+      const fade = ease(phase(loopT, 0, 0.8)) * (1 - ease(phase(loopT, 9.65, 10)));
+      paperBackground(loopT);
+      ctx.save();
+      ctx.globalAlpha = fade;
+      drawGutOutline();
+
+      const axisX1 = 300;
+      const axisX2 = 1620;
+      const axisY = 865;
+      const axisP = ease(phase(loopT, 0.2, 8.7));
+      ctx.strokeStyle = alpha(COLORS.ink, 0.28);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(axisX1, axisY);
+      ctx.lineTo(lerp(axisX1, axisX2, axisP), axisY);
+      ctx.stroke();
+      [[0, '0月'], [0.28, '3月'], [0.52, '6月'], [1, '12月']].forEach(([p, label]) => {
+        if (axisP + 0.02 >= p) {
+          const x = lerp(axisX1, axisX2, p);
+          dot(x, axisY, p === 1 ? 9 : 6, p === 1 ? COLORS.accent : COLORS.ink, p === 1 ? 0.8 : 0.35, 4);
+          text(label, x, axisY + 42, 28, alpha(COLORS.ink, 0.58), 'center', 400);
+        }
+      });
+      text('出生', axisX1 - 40, axisY - 44, 30, alpha(COLORS.ink, 0.55), 'right', 400);
+
+      const growth = ease(phase(loopT, 1.0, 8.6));
+      const visible = Math.floor(lerp(3, floraParticles.length, growth));
+      const pts = floraParticles.slice(0, visible);
+      ctx.strokeStyle = alpha(COLORS.ink, 0.08);
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < pts.length; i += 7) {
+        const a = pts[i];
+        const b = pts[(i + 19) % pts.length];
+        if (b && Math.hypot(a.x - b.x, a.y - b.y) < 185) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      pts.forEach((p, i) => {
+        const drift = 4.5 * Math.sin(loopT * 1.4 + p.seed);
+        const breathe = 0.86 + 0.2 * Math.sin(loopT * 2 + p.seed);
+        const appearA = clamp((growth - p.appear) * 12);
+        dot(p.x + drift, p.y + Math.cos(loopT * 1.2 + p.seed) * 4, p.r * breathe, p.color, (0.48 + growth * 0.42) * appearA, 10);
+      });
+      text('菌群逐渐接近成人水平', 1440, 235, 34, alpha(COLORS.ink, 0.14), 'center', 300);
+      ctx.restore();
+    }
+
+    function drawCapsule(cx, cy, t, layerProgress = 1, frozen = false) {
+      const layers = [
+        [165, COLORS.accent, 0.32, '隔绝水分'],
+        [220, COLORS.warm, 0.27, '抵抗温度波动'],
+        [282, COLORS.silver, 0.24, '阻隔氧气'],
+        [346, COLORS.accent, 0.38, '抵御胃酸']
+      ];
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.sin(t * 0.55) * 0.08);
+      layers.forEach((l, i) => {
+        const local = ease(clamp((layerProgress * 4 - i)));
+        if (local <= 0) return;
+        const pulse = 1 + Math.sin(t * 3 + i) * 0.018;
+        ctx.fillStyle = alpha(frozen ? COLORS.ice : l[1], l[2] * local);
+        ctx.strokeStyle = alpha(frozen ? COLORS.ice : l[1], (l[2] + 0.2) * local);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, l[0] * pulse, l[0] * 0.68 * pulse, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      const grad = ctx.createRadialGradient(-35, -30, 8, 0, 0, 104);
+      grad.addColorStop(0, alpha(frozen ? COLORS.ice : '#77a883', 0.95));
+      grad.addColorStop(1, alpha(frozen ? COLORS.blue : COLORS.green, 0.95));
+      ctx.fillStyle = grad;
+      ctx.shadowColor = alpha(frozen ? COLORS.ice : COLORS.green, 0.35);
+      ctx.shadowBlur = frozen ? 18 : 36;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 118, 73, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      for (let i = 0; i < 20; i++) {
+        const a = i * 1.9;
+        dot(Math.cos(a) * (30 + i % 5 * 14), Math.sin(a) * (18 + i % 6 * 9), 2.4, frozen ? COLORS.paper : COLORS.ink, 0.18, 2);
+      }
+      ctx.restore();
+    }
+
+    const iceRand = mulberry32(202);
+    const iceParticles = Array.from({ length: 160 }, () => ({
+      x: iceRand() * W,
+      y: iceRand() * H,
+      r: 1 + iceRand() * 4,
+      speed: 0.5 + iceRand() * 1.8,
+      seed: iceRand() * 20
+    }));
+
+    function drawVid02(t) {
+      if (t < 10) {
+        paperBackground(t, true);
+        const p = t / 10;
+        const layerP = ease(phase(t, 2.2, 6.2));
+        drawCapsule(745, 520, t, layerP, false);
+        if (t < 2.5) {
+          text('益生菌原始形态', 745, 865, 34, alpha(COLORS.paper, ease(phase(t, 0.4, 1.2))), 'center', 300);
+        }
+        const labels = [
+          ['隔绝水分', 1120, 350],
+          ['抵抗温度波动', 1195, 445],
+          ['阻隔氧气', 1218, 548],
+          ['抵御胃酸', 1160, 652]
+        ];
+        labels.forEach((item, i) => {
+          const a = ease(clamp(layerP * 4 - i));
+          if (a > 0) text(item[0], item[1], item[2], 29, alpha(COLORS.paper, a * 0.75), 'left', 300);
+        });
+        if (p > 0.62) {
+          const a = ease(phase(t, 6.2, 7.6));
+          text('4层微胶囊包埋', 1330, 425, 56, alpha(COLORS.paper, a), 'center', 700);
+          text('≥200亿CFU/袋', 1330, 505, 42, alpha(COLORS.accent, a), 'center', 700);
+          text('从原始菌株到稳定守护', 1330, 570, 28, alpha(COLORS.paper, a * 0.65), 'center', 300);
+        }
+        if (t > 8.8) {
+          inkBloom(W / 2, H / 2, 900 * phase(t, 8.8, 10), COLORS.paper, 0.4);
+        }
+        return;
+      }
+
+      const ft = t - 10;
+      clear(COLORS.blue);
+      const coldGrad = ctx.createLinearGradient(0, 0, 0, H);
+      coldGrad.addColorStop(0, '#101826');
+      coldGrad.addColorStop(1, '#263b4b');
+      ctx.fillStyle = coldGrad;
+      ctx.fillRect(0, 0, W, H);
+      inkBloom(220, 160, 520, COLORS.paper, 0.045);
+      inkBloom(1710, 860, 600, COLORS.ice, 0.06);
+      iceParticles.forEach((p, i) => {
+        const y = (p.y + ft * 38 * p.speed) % H;
+        dot(p.x + Math.sin(ft + p.seed) * 16, y, p.r, COLORS.ice, 0.36 + 0.22 * Math.sin(ft + i), 8);
+      });
+
+      const tempProgress = ease(phase(ft, 0, 3.1));
+      const temp = Math.round(lerp(20, -45, tempProgress));
+      text(`${temp}℃`, W / 2, 232, 112, alpha(COLORS.paper, 0.92), 'center', 700, 'monospace');
+      text('真空冷冻干燥', W / 2, 340, 38, alpha(COLORS.ice, 0.82), 'center', 300);
+
+      const frozen = ft > 3.2;
+      for (let i = 0; i < 7; i++) {
+        const x = 420 + i * 180 + Math.sin(ft + i) * 24;
+        const y = 570 + Math.cos(ft * 0.8 + i) * 48;
+        ctx.save();
+        ctx.scale(0.28 + (i % 3) * 0.05, 0.28 + (i % 3) * 0.05);
+        drawCapsule(x / (0.28 + (i % 3) * 0.05), y / (0.28 + (i % 3) * 0.05), t + i, 1, frozen);
+        ctx.restore();
+      }
+      if (ft > 3.4) {
+        const a = ease(phase(ft, 3.4, 5.0));
+        text('菌株进入高活性休眠状态', W / 2, 740, 42, alpha(COLORS.paper, a * 0.9), 'center', 500);
+      }
+      if (ft > 7) {
+        drawJourney(ft);
+      }
+    }
+
+    function drawJourney(ft) {
+      const nodes = ['工厂', '包装', '运输', '冲调', '宝宝肠道'];
+      const y = 875;
+      const x1 = 360;
+      const step = 300;
+      ctx.strokeStyle = alpha(COLORS.accent, 0.55);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + step * 4, y);
+      ctx.stroke();
+      nodes.forEach((n, i) => {
+        const a = ease(phase(ft, 7 + i * 0.35, 7.7 + i * 0.35));
+        const x = x1 + step * i;
+        dot(x, y, 11 + 5 * Math.sin(ft * 4 + i) * a, COLORS.accent, 0.5 + 0.4 * a, 14);
+        text(n, x, y + 48, 25, alpha(COLORS.paper, 0.6 + 0.3 * a), 'center', 400);
+      });
+      const a = ease(phase(ft, 8.6, 9.4));
+      text('从生产到宝宝肠道，活菌数量有效保障', W / 2, 995, 34, alpha(COLORS.paper, a), 'center', 500);
+    }
+
+    function warmRoom(t) {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#f7e3be');
+      g.addColorStop(0.52, COLORS.paper);
+      g.addColorStop(1, '#d7b28a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = alpha(COLORS.accent, 0.035);
+        ctx.beginPath();
+        ctx.moveTo(0, 80 + i * 70);
+        ctx.lineTo(W, -40 + i * 88);
+        ctx.lineTo(W, 70 + i * 88);
+        ctx.closePath();
+        ctx.fill();
+      }
+      inkBloom(120, 120, 360, COLORS.ink, 0.04);
+      inkBloom(1740, 180, 420, COLORS.ink, 0.035);
+      inkBloom(1700, 940, 360, COLORS.ink, 0.035);
+    }
+
+    function drawPouch(x, y, s, label = true) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      roundRect(-110, -180, 220, 360, 20, '#fbf7ec', alpha(COLORS.ink, 0.16), 3);
+      ctx.fillStyle = alpha(COLORS.accent, 0.12);
+      ctx.fillRect(-92, -150, 184, 44);
+      ctx.fillStyle = alpha(COLORS.green, 0.14);
+      ctx.fillRect(-92, 64, 184, 72);
+      if (label) {
+        text('纽贝维', 0, -38, 42, COLORS.accent, 'center', 700, 'serif');
+        text('每日益生菌', 0, 20, 22, alpha(COLORS.ink, 0.62), 'center', 400);
+      }
+      ctx.restore();
+    }
+
+    function drawHand(x, y, rot, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#d7a579';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 130, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.ellipse(78 + i * 20, -8 + i * 3, 43, 14, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawBaby(x, y, s, sleeping = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = '#e8b28b';
+      ctx.beginPath();
+      ctx.arc(0, -70, 86, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = alpha(COLORS.warm, 0.14);
+      ctx.beginPath();
+      ctx.arc(-34, -50, 12, 0, Math.PI * 2);
+      ctx.arc(36, -50, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = alpha(COLORS.ink, 0.52);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      if (sleeping) {
+        ctx.moveTo(-33, -78);
+        ctx.quadraticCurveTo(-18, -70, -4, -78);
+        ctx.moveTo(22, -78);
+        ctx.quadraticCurveTo(37, -70, 52, -78);
+      } else {
+        ctx.arc(-18, -78, 4, 0, Math.PI * 2);
+        ctx.moveTo(38, -78);
+        ctx.arc(38, -78, 4, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-15, -32);
+      ctx.quadraticCurveTo(8, -18, 34, -33);
+      ctx.stroke();
+      ctx.fillStyle = '#f4d9c8';
+      ctx.beginPath();
+      ctx.ellipse(0, 80, 145, 130, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawVid03(t) {
+      warmRoom(t);
+      const scene = t < 5 ? 0 : t < 12 ? 1 : t < 18 ? 2 : 3;
+      if (scene === 0) {
+        const a = ease(phase(t, 0, 1));
+        drawPouch(940, 500 - 20 * Math.sin(t), 1.25);
+        drawHand(710, 625, -0.18, 1.15);
+        roundRect(250, 650, 500, 180, 8, alpha(COLORS.ink, 0.08), alpha(COLORS.ink, 0.05), 1);
+        text('清晨取出每日一袋', 960, 850, 42, alpha(COLORS.ink, 0.72 * a), 'center', 400);
+      } else if (scene === 1) {
+        const local = t - 5;
+        drawPouch(585, 430, 0.88);
+        drawHand(510, 350, 0.2, 0.9);
+        ctx.save();
+        ctx.translate(1085, 595);
+        ctx.fillStyle = '#f7efe3';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 260, 88, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = alpha(COLORS.accent, 0.28);
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          ctx.strokeStyle = alpha(COLORS.green, 0.16 - i * 0.018);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 45 + i * 32 + Math.sin(local * 2) * 8, 14 + i * 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawHand(1235, 420, 0.55, 0.72);
+        text('温水冲调，轻轻搅拌', 960, 850, 42, alpha(COLORS.ink, 0.72), 'center', 400);
+      } else if (scene === 2) {
+        const local = t - 12;
+        drawHand(815, 670, -0.04, 1.2);
+        drawBaby(1060, 585 - 12 * Math.sin(local * 0.6), 1.35, true);
+        text('安稳时刻', 960, 850, 48, alpha(COLORS.ink, 0.7), 'center', 500);
+      } else {
+        paperBackground(t);
+        drawBrandLockup(405, false, '纽贝维');
+        text('每天一袋，每天守护', W / 2, 640, 46, COLORS.accent, 'center', 500);
+      }
+      ctx.save();
+      ctx.strokeStyle = alpha(COLORS.ink, 0.08);
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(80, 80);
+      ctx.quadraticCurveTo(180, 40, 270, 90);
+      ctx.moveTo(W - 80, 80);
+      ctx.quadraticCurveTo(W - 210, 40, W - 300, 105);
+      ctx.moveTo(80, H - 80);
+      ctx.quadraticCurveTo(210, H - 30, 320, H - 98);
+      ctx.moveTo(W - 80, H - 80);
+      ctx.quadraticCurveTo(W - 210, H - 30, W - 330, H - 95);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSilhouette(x, y, s, t) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = alpha(COLORS.ink, 0.58);
+      ctx.beginPath();
+      ctx.arc(-42, -58, 60, 0, Math.PI * 2);
+      ctx.arc(46, -25, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-8, 78, 160, 145, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      dot(126 + Math.sin(t) * 8, -35, 8, COLORS.accent, 0.34, 18);
+      dot(-132, 62 + Math.cos(t) * 8, 6, COLORS.accent, 0.25, 14);
+      ctx.restore();
+    }
+
+    function drawMilestone(label, tint, t, progress, extra) {
+      paperBackground(t);
+      const g = ctx.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 840);
+      g.addColorStop(0, alpha(tint, 0.18));
+      g.addColorStop(1, alpha(tint, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      inkBloom(360 + 1200 * progress, 720 - 240 * Math.sin(progress * Math.PI), 420, tint, 0.09);
+      extra(progress);
+      text(label, W / 2, 890, 54, alpha(COLORS.ink, 0.75), 'center', 500, 'serif');
+    }
+
+    function drawVid04(t) {
+      if (t < 6) {
+        drawMilestone('第一声啼哭', COLORS.accent, t, t / 6, () => {
+          drawSilhouette(955, 500, 1.25, t);
+        });
+      } else if (t < 12) {
+        const p = (t - 6) / 6;
+        drawMilestone('第一次笑', COLORS.paper, t, p, () => {
+          drawBaby(960, 560, 1.45, false);
+          inkBloom(640, 790, 300, COLORS.ink, 0.05);
+        });
+      } else if (t < 17) {
+        const p = (t - 12) / 5;
+        drawMilestone('第一次坐起', COLORS.green, t, p, () => {
+          drawBaby(960, 585, 1.35, false);
+          drawHand(1180, 660, -0.25, 0.95);
+          floraParticles.slice(0, 80).forEach((fp, i) => dot(650 + (fp.x % 620), 300 + (fp.y % 330), 2 + (i % 5), COLORS.green, 0.13, 8));
+        });
+      } else if (t < 21) {
+        const p = (t - 17) / 4;
+        drawMilestone('第一步', COLORS.warm, t, p, () => {
+          drawBaby(920 + 40 * p, 570, 1.2, false);
+          drawHand(720, 560, 0.1, 0.9);
+          ctx.strokeStyle = alpha(COLORS.accent, 0.35);
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(330, 680);
+          ctx.lineTo(1590, 680);
+          ctx.stroke();
+        });
+      } else {
+        const p = ease(phase(t, 21, 23));
+        paperBackground(t);
+        ctx.save();
+        ctx.globalAlpha = 1 - p * 0.15;
+        drawSilhouette(W / 2, 430, 1.0, t);
+        ctx.restore();
+        drawBrandLockup(615, false, '纽贝维');
+      }
+      const fadeIn = ease(phase(t, 0, 0.8));
+      const fadeOut = 1 - ease(phase(t, scenes.VID04.duration - 0.8, scenes.VID04.duration));
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = `rgba(0,0,0,${fadeIn * fadeOut})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    function renderAt(scene, seconds) {
+      const duration = scenes[scene].duration;
+      const t = ((seconds % duration) + duration) % duration;
+      if (scene === 'VID01') drawVid01(t);
+      if (scene === 'VID02') drawVid02(t);
+      if (scene === 'VID03') drawVid03(t);
+      if (scene === 'VID04') drawVid04(t);
+    }
+
+    function tick(now) {
+      const elapsed = (now - startTime) / 1000;
+      renderAt(activeScene, elapsed);
+      requestAnimationFrame(tick);
+    }
+
+    function setScene(scene) {
+      activeScene = scene;
+      startTime = performance.now();
+      document.querySelectorAll('button[data-scene]').forEach((button) => {
+        button.classList.toggle('active', button.dataset.scene === scene);
+      });
+      document.getElementById('meta').textContent = scenes[scene].label;
+    }
+
+    function downloadBase64(base64, filename, mimeType) {
+      const link = document.createElement('a');
+      link.href = `data:${mimeType};base64,${base64}`;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    async function recordScene(scene, mimeType = 'video/webm;codecs=vp9') {
+      setScene(scene);
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm;codecs=vp8';
+      }
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8500000 });
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size) chunks.push(event.data);
+      };
+      recorder.start(1000);
+      await new Promise((resolve) => setTimeout(resolve, scenes[scene].duration * 1000 + 350));
+      recorder.stop();
+      await new Promise((resolve) => recorder.onstop = resolve);
+      const blob = new Blob(chunks, { type: mimeType });
+      const arrayBuffer = await blob.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function poster(scene) {
+      const times = { VID01: 8, VID02: 18, VID03: 6, VID04: 22 };
+      renderAt(scene, times[scene]);
+      return canvas.toDataURL('image/png').split(',')[1];
+    }
+
+    document.querySelectorAll('button[data-scene]').forEach((button) => {
+      button.addEventListener('click', () => setScene(button.dataset.scene));
+    });
+
+    document.getElementById('export-video').addEventListener('click', async () => {
+      const button = document.getElementById('export-video');
+      button.disabled = true;
+      button.textContent = '录制中...';
+      try {
+        const base64 = await recordScene(activeScene);
+        downloadBase64(base64, `${activeScene}-niubeiwei-motion.webm`, 'video/webm');
+      } finally {
+        button.disabled = false;
+        button.textContent = '导出当前 WebM';
+      }
+    });
+
+    document.getElementById('export-poster').addEventListener('click', () => {
+      const base64 = poster(activeScene);
+      downloadBase64(base64, `${activeScene}-poster.png`, 'image/png');
+    });
+
+    window.NiubeiweiMotion = {
+      scenes,
+      setScene,
+      renderAt,
+      recordScene,
+      poster
+    };
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
